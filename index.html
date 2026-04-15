@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laju Express - Web</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <nav class="bg-blue-900 text-white p-4 shadow-md sticky top-0 z-50 flex justify-between">
+        <h1 class="text-xl font-bold cursor-pointer" onclick="showView('view-public')">📦 Laju Express</h1>
+        <div>
+            <button onclick="showView('view-login')" id="btn-login" class="bg-blue-700 px-4 py-2 rounded">Login</button>
+            <button onclick="handleLogout()" id="btn-logout" class="bg-red-600 px-4 py-2 rounded hide">Logout</button>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto p-4 min-h-screen">
+        
+        <section id="view-public" class="space-y-6">
+            <div class="bg-white p-6 rounded-lg shadow text-center">
+                <h2 class="text-2xl font-bold text-blue-900 mb-4">Lacak Paket</h2>
+                <div class="flex gap-2 justify-center">
+                    <input type="text" id="track-input" placeholder="LAJU-..." class="border p-3 rounded w-2/3 uppercase font-mono">
+                    <button onclick="trackPackage()" class="bg-blue-600 text-white p-3 rounded font-bold">Cari</button>
+                </div>
+                <div id="track-result" class="mt-6 text-left hide"></div>
+            </div>
+        </section>
+
+        <section id="view-login" class="hide flex justify-center mt-10">
+            <div class="bg-white p-8 rounded shadow-md w-full max-w-md">
+                <h2 class="text-2xl font-bold text-center mb-6">Login</h2>
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <input type="text" id="user" placeholder="Username" required class="w-full border p-2 rounded">
+                    <input type="password" id="pass" placeholder="Password" required class="w-full border p-2 rounded">
+                    <button type="submit" id="btn-submit-login" class="w-full bg-blue-900 text-white p-3 rounded font-bold">Masuk</button>
+                </form>
+            </div>
+        </section>
+
+        <section id="view-admin" class="hide space-y-4">
+            <div class="bg-white p-6 rounded shadow border-l-4 border-blue-600">
+                <h2 class="text-xl font-bold">Halo, Admin <span id="admin-name"></span>!</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="showView('view-resi')" class="bg-blue-100 p-4 rounded font-bold shadow">📝 Buat Resi</button>
+                <button onclick="showView('view-transit')" class="bg-purple-100 p-4 rounded font-bold shadow">📷 Scan Transit</button>
+            </div>
+        </section>
+
+        <section id="view-kurir" class="hide space-y-4">
+            <div class="bg-white p-6 rounded shadow border-l-4 border-purple-600">
+                <h2 class="text-xl font-bold">Halo, Kurir <span id="kurir-name"></span>!</h2>
+            </div>
+            <button onclick="showView('view-transit')" class="w-full bg-purple-600 text-white p-6 rounded font-bold shadow">📷 Scan Paket</button>
+        </section>
+
+        <section id="view-resi" class="hide space-y-4">
+            <div class="bg-white p-4 shadow rounded flex justify-between">
+                <h2 class="font-bold text-lg">Buat Resi</h2>
+                <button onclick="showView('view-admin')" class="text-red-500 font-bold">Batal</button>
+            </div>
+            <form id="form-resi" onsubmit="submitResi(event)" class="bg-white p-6 rounded shadow space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" id="r-pengirim" placeholder="Nama Pengirim" required class="border p-2 rounded">
+                    <input type="text" id="r-penerima" placeholder="Nama Penerima" required class="border p-2 rounded">
+                    <select id="r-zona" required class="border p-2 rounded" onchange="hitungOngkir()"><option value="">Pilih Zona</option><option value="8000">Satu Kota</option><option value="20000">Sesama Jawa</option></select>
+                    <select id="r-layanan" required class="border p-2 rounded" onchange="hitungOngkir()"><option value="Reguler">Reguler</option><option value="Instant">Instant</option></select>
+                    <input type="number" id="r-berat" placeholder="Berat (Kg)" required class="border p-2 rounded" oninput="hitungOngkir()">
+                    <select id="r-kategori" class="border p-2 rounded" onchange="hitungOngkir()"><option value="Umum">Umum</option><option value="Elektronik">Elektronik</option></select>
+                </div>
+                <div class="mt-2">
+                    <label class="block text-xs font-bold mb-1">📸 Foto Barang</label>
+                    <input type="file" accept="image/*" capture="environment" required class="border p-1 w-full text-sm" onchange="compressImg(event)">
+                    <input type="hidden" id="r-foto64">
+                    <p id="foto-status" class="text-xs text-red-500 mt-1">Belum ada foto</p>
+                </div>
+                <div class="p-4 bg-blue-50 border border-blue-200 rounded font-bold text-lg flex justify-between">
+                    <span>Total Ongkir:</span><span id="ongkir-display">Rp 0</span>
+                </div>
+                <button type="submit" id="btn-proses-resi" class="w-full bg-green-600 text-white p-3 rounded font-bold">Proses Resi</button>
+            </form>
+        </section>
+
+        <section id="view-transit" class="hide space-y-4">
+            <div class="bg-white p-4 shadow rounded flex justify-between">
+                <h2 class="font-bold text-lg">Update Status</h2>
+                <button onclick="showView(currentRole==='kurir'?'view-kurir':'view-admin')" class="text-red-500 font-bold">Kembali</button>
+            </div>
+            <div class="bg-white p-6 rounded shadow text-center">
+                <input type="text" id="scan-input" placeholder="LAJU-..." class="border-2 border-blue-500 p-4 w-full rounded text-center text-xl uppercase font-mono mb-4">
+                <button onclick="prosesScan()" class="bg-blue-600 text-white px-6 py-3 rounded font-bold w-full">Update Data</button>
+                <div id="scan-feedback" class="mt-4 font-bold text-lg p-3 hide"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="print-area" class="print-only bg-white p-4 text-black font-sans text-center">
+        <h1 class="text-3xl font-black mb-2 border-b-2 border-black">LAJU EXPRESS</h1>
+        <svg id="barcode" class="mx-auto h-20 mb-2"></svg>
+        <div class="text-left font-bold border-2 border-black p-2 mt-4">
+            <p>Penerima: <span id="p-penerima"></span></p>
+            <p>Layanan: <span id="p-layanan"></span></p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
